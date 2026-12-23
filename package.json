@@ -1,0 +1,17 @@
+{
+  "name": "tech-site",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/*.test.js",
+    "check-feeds": "node src/check-feeds.js"
+  },
+  "dependencies": {
+    "fast-xml-parser": "^5.12.1"
+  }
+}

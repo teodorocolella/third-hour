@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: third-hour
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: SITE_NAME
+        value: Third Hour
+      - key: REFRESH_HOURS
+        value: "3"
