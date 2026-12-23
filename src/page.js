@@ -13,6 +13,14 @@ ${i.also?.length ? `<div class="also">Also at ${i.also.map((a) => link(a.url, es
 </article>`;
 }
 
+export const renderManifest = (siteName) => JSON.stringify({
+  name: siteName, short_name: siteName, start_url: '/', display: 'standalone',
+  background_color: '#2438d6', theme_color: '#2438d6',
+  icons: [192, 512].flatMap((n) => ['any', 'maskable'].map((purpose) => ({
+    src: `/icon-${n}.png`, sizes: `${n}x${n}`, type: 'image/png', purpose,
+  }))),
+});
+
 export function renderPage({ edition, updatedAt, intervalMs }, siteName) {
   const hours = intervalMs / 3600_000;
   const every = hours === 1 ? 'hour' : `${hours} hours`;
@@ -33,7 +41,10 @@ ${edition.hn.map((h) => `<li>${link(h.url, esc(h.title), 'hn-title')}<span>${h.p
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(siteName)}: AI and new technology</title>
 <meta name="description" content="The latest AI, gadget, robotics and science stories, refreshed every ${every}.">
-<link rel="icon" href="/icon.svg"><link rel="preload" href="/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png"><link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="${esc(siteName)}"><meta name="theme-color" content="#2438d6">
+<link rel="preload" href="/bricolage.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head>
 <body data-updated="${updatedAt}" data-interval="${intervalMs}">
 <header><div class="wrap bar"><h1><a href="/">${esc(siteName)}</a></h1>
