@@ -44,3 +44,16 @@ nav a{padding:13px 0;white-space:nowrap;font-weight:600;color:var(--c)}
 footer{border-top:1px solid var(--line);padding-block:24px 48px;color:var(--soft);font-size:.875rem}
 @media(max-width:800px){.wrap{padding-inline:18px}.bar{padding:24px 18px 20px}.top{grid-template-columns:minmax(0,1fr);gap:32px;padding-block:24px 48px}.hn{columns:1}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.pay{white-space:nowrap}.pay::before{content:"\00b7";margin:0 6px}
+.go{display:flex;gap:18px;margin-top:4px;font-size:.9375rem;font-weight:600}
+.go a{padding:6px 0;text-decoration:underline;text-underline-offset:3px}
+.bar.small{align-items:center;padding-block:18px;font-weight:600}
+.small h1{font-size:2rem;line-height:1}
+.story{max-width:680px;margin:0 auto;padding-block:40px 72px}
+.title{font-size:clamp(1.9rem,5vw,2.9rem);line-height:1.08;letter-spacing:-.025em;margin-bottom:14px}
+.button{display:inline-block;margin:20px 0 28px;padding:11px 18px;border-radius:6px;background:var(--head);color:var(--headink);font-weight:600}
+.text{font-size:1.125rem;line-height:1.65;overflow-wrap:anywhere}
+.text h2{font-size:1.5rem;line-height:1.2;margin:1.6em 0 .5em}
+.text blockquote{margin:1.2em 0;padding-left:18px;border-left:3px solid var(--line)}
+.note{color:var(--soft);border-top:1px solid var(--line);padding-top:18px;margin:32px 0 0}
+.empty a{text-decoration:underline}

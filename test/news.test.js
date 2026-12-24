@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createNews, parseFeed, parseHN, rank } from '../src/news.js';
-import { renderPage } from '../src/page.js';
+import { createNews, parseFeed, parseHN, rank, toBlocks } from '../src/news.js';
+import { renderPage, renderStory } from '../src/page.js';
 
 const feed = { name: 'Test', section: 'ai', url: 'https://example.com/feed' };
 const d = new Date(Date.now() - 3600_000).toUTCString();
@@ -53,4 +53,22 @@ test('refreshes on schedule and keeps stories when a feed fails', async () => {
 });
 test('Hacker News text posts link to the discussion', () => {
   assert.match(parseHN({ hits: [{ title: 'Ask', objectID: '9' }] })[0].url, /item\?id=9$/);
+});
+test('reading page shows feed text safely, and only when there is enough', () => {
+  const long = 'Word '.repeat(200);
+  const [i] = parseFeed(rss(item('Long', 'https://example.com/l', `<content:encoded><![CDATA[<h2>Head</h2><p onclick="x">${long}&lt;img onerror=1&gt;</p><script>bad()</script><ul><li>One</li></ul>]]></content:encoded>`)), feed);
+  const html = renderStory(i, 'N');
+  assert.ok(html.includes('<h2>Head</h2>') && html.includes('<ul><li>One</li></ul>') && html.includes('href="https://example.com/l"'));
+  assert.ok(!html.includes('bad()') && !html.includes('<img onerror') && !html.includes('onclick'));
+  assert.equal(parseFeed(rss(item('Short', 'https://example.com/s', '<description>Brief</description>')), feed)[0].blocks, null);
+  assert.deepEqual(toBlocks('&lt;p&gt;A&lt;/p&gt;'), [{ kind: 'p', text: 'A' }]);
+});
+test('a free source leads over a paid one', () => {
+  const b = { date: Date.now(), section: 'ai' };
+  const [r] = rank([
+    { ...b, title: 'Acme unveils tiny humanoid robot', url: 'https://p.com/1', source: 'Paid', paywall: true },
+    { ...b, title: 'Tiny humanoid robot from Acme unveiled', url: 'https://f.com/1', source: 'Free', paywall: false },
+  ]);
+  assert.equal(r.source, 'Free');
+  assert.deepEqual(r.also, [{ source: 'Paid', url: 'https://p.com/1' }]);
 });

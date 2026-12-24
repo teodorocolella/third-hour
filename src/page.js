@@ -6,9 +6,10 @@ const image = (i, eager) => (i.image ? `<img src="${esc(i.image)}" alt="" referr
 function story(i, { cls, tag = 'h3', summary = true, img = true, eager = false }) {
   return `<article class="${cls}">
 ${img && i.image ? `<div class="pic">${image(i, eager)}</div>` : ''}
-<${tag}>${link(i.url, esc(i.title))}</${tag}>
+<${tag}>${i.blocks ? `<a href="/read/${i.id}">${esc(i.title)}</a>` : link(i.url, esc(i.title))}</${tag}>
 ${summary && i.summary ? `<p>${esc(i.summary)}</p>` : ''}
-<div class="meta"><b>${esc(i.source)}</b> ${time(i.date)}</div>
+<div class="meta"><b>${esc(i.source)}</b> ${time(i.date)}${i.paywall ? ' <span class="pay">May need a subscription</span>' : ''}</div>
+${i.blocks ? `<div class="go"><a href="/read/${i.id}">Read here</a> ${link(i.url, 'Original article')}</div>` : ''}
 ${i.also?.length ? `<div class="also">Also at ${i.also.map((a) => link(a.url, esc(a.source))).join(', ')}</div>` : ''}
 </article>`;
 }
@@ -52,6 +53,32 @@ ${edition.hn.map((h) => `<li>${link(h.url, esc(h.title), 'hn-title')}<span>${h.p
 ${nav.length ? `<nav aria-label="Sections"><div class="wrap">${nav.map(([id, t]) => `<a href="#${id}" class="${id}">${esc(t)}</a>`).join('')}</div></nav>` : ''}
 </header>
 <main class="wrap">${main}</main>
-<footer class="wrap">Headlines, summaries and images belong to their publishers. Every headline opens the original article.</footer>
+<footer class="wrap">Headlines, summaries and images belong to their publishers. Every story links to the original article.</footer>
 </body></html>`;
+}
+
+/** Reading page: only the text the publisher put in its own feed, credited and linked. */
+export function renderStory(i, siteName) {
+  let list = false;
+  const body = (i?.blocks ?? []).map((b) => {
+    const open = b.kind === 'li' && !list ? '<ul>' : b.kind !== 'li' && list ? '</ul>' : '';
+    list = b.kind === 'li';
+    return `${open}<${b.kind}>${esc(b.text)}</${b.kind}>`;
+  }).join('\n') + (list ? '</ul>' : '');
+  const main = i ? `<article class="story"><h2 class="title">${esc(i.title)}</h2>
+<div class="meta"><b>${esc(i.source)}</b> ${time(i.date)}</div>
+${link(i.url, `Open the original at ${esc(i.source)}`, 'button')}
+${i.image ? `<div class="pic">${image(i, true)}</div>` : ''}
+<div class="text">${body || `<p>${esc(i.summary)}</p>`}</div>
+<p class="note">This is the text ${esc(i.source)} shares in its news feed. The original may be longer.</p>
+${link(i.url, `Open the original at ${esc(i.source)}`, 'button')}</article>`
+    : '<section class="empty"><h2>This story is no longer here</h2><p>Stories leave the site as newer ones arrive. <a href="/">See the latest stories</a></p></section>';
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(i?.title ?? 'Story not found')} | ${esc(siteName)}</title><meta name="robots" content="noindex">
+${i ? `<link rel="canonical" href="${esc(i.url)}">` : ''}
+<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#2438d6">
+<link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head>
+<body><header><div class="wrap bar small"><h1><a href="/">${esc(siteName)}</a></h1><a href="/">All stories</a></div></header>
+<main class="wrap">${main}</main></body></html>`;
 }

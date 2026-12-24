@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { XMLParser } from 'fast-xml-parser';
 import { FEEDS, SECTIONS, HN_URL } from './sources.js';
 
@@ -38,6 +39,30 @@ export function safeUrl(v, base) {
   }
 }
 
+/** Turn feed HTML into plain text blocks. No publisher markup ever reaches the page. */
+export function toBlocks(v) {
+  let html = raw(v).slice(0, 200_000);
+  if (!/<[a-z]/i.test(html)) html = decode(html);
+  html = html.replace(/<(script|style|figure|figcaption|iframe|svg)\b[\s\S]*?<\/\1>/gi, ' ');
+  const parts = html.split(/<(\/?(?:p|div|h[1-6]|li|ul|ol|blockquote|br|pre|section|table|tr))\b[^>]*>/i);
+  const out = [];
+  let kind = 'p';
+  parts.forEach((part, n) => {
+    if (n % 2) {
+      const tag = part.toLowerCase();
+      if (/^h\d/.test(tag)) kind = 'h2';
+      else if (tag === 'li' || tag === 'blockquote') kind = tag;
+      else if (/^\/(h\d|li|blockquote)/.test(tag)) kind = 'p';
+      return;
+    }
+    const text = decode(part.replace(/<\/?[a-z!][^>]*>/gi, '')).replace(/\s+/g, ' ').trim();
+    if (text && !/^The post .* appeared first on /i.test(text)) out.push({ kind, text });
+  });
+  return out;
+}
+const READABLE = 600; // characters of text a feed must share before we offer a reading page
+export const storyId = (url) => createHash('sha256').update(url).digest('hex').slice(0, 16);
+
 function shorten(s, max = 220) {
   s = s.replace(/\s*(The post .* appeared first on .*|Continue reading.*|Read (the )?full (story|article).*|Read more.*)$/i, '').trim();
   if (s.length <= max) return s;
@@ -70,7 +95,10 @@ export function parseFeed(text, feed, now = Date.now()) {
     if (!url || !title || !Number.isFinite(date) || now - date > MAX_AGE) continue;
     const body = raw(it['content:encoded'] ?? it.content);
     const summary = raw(it.description ?? it.summary) || body;
+    const blocks = toBlocks(body || summary);
+    const readable = blocks.reduce((n, b) => n + b.text.length, 0) >= READABLE;
     out.push({
+      id: storyId(url), blocks: readable ? blocks : null, paywall: Boolean(feed.paywall),
       title, url, source: feed.name, section: feed.section,
       date: Math.min(date, now),
       summary: shorten(plain(summary)),
@@ -112,7 +140,11 @@ export function rank(items, now = Date.now()) {
     const w = words(item.title);
     const twin = kept.find((k) => overlap(k.w, w) >= 0.6);
     if (twin) {
-      if (twin.source !== item.source && !twin.also.some((a) => a.source === item.source)) twin.also.push({ source: item.source, url: item.url });
+      if (twin.paywall && !item.paywall) {
+        // Lead with the version everyone can open.
+        const { w: _, also, ...old } = twin;
+        Object.assign(twin, item, { also: [...also.filter((a) => a.source !== item.source), { source: old.source, url: old.url }] });
+      } else if (twin.source !== item.source && !twin.also.some((a) => a.source === item.source)) twin.also.push({ source: item.source, url: item.url });
       continue;
     }
     kept.push({ ...item, w, also: [] });
@@ -195,5 +227,6 @@ export function createNews({ intervalMs, fetchText = get, feeds = FEEDS, log = c
   const refresh = () => (running ??= run().finally(() => { running = null; }));
   // Every source down: try again after 5 minutes instead of waiting a whole interval.
   const due = () => Date.now() - state.updatedAt >= intervalMs && (!state.attemptedAt || Date.now() - state.attemptedAt >= Math.min(intervalMs, 300_000));
-  return { state, refresh, refreshIfDue: () => (running ?? (due() ? refresh() : null)) };
+  const find = (id) => [...cache.values()].flat().find((i) => i.id === id);
+  return { state, find, refresh, refreshIfDue: () => (running ?? (due() ? refresh() : null)) };
 }

@@ -1,6 +1,6 @@
 # Third Hour
 
-A news site for AI, gadgets, robotics and science. It reads publishers' RSS feeds and Hacker News every 3 hours, and every headline links to the original article. No API keys or database needed.
+A news site for AI, gadgets, robotics and science. It reads publishers' RSS feeds and Hacker News every 3 hours, and every story links to the original article. Stories whose feed includes the article text can also be read on the site; pages are never scraped and paywalls are left alone. No API keys or database needed.
 
     npm install
     npm start          # http://localhost:3000

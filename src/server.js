@@ -1,7 +1,7 @@
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { createNews } from './news.js';
-import { renderManifest, renderPage } from './page.js';
+import { renderManifest, renderPage, renderStory } from './page.js';
 
 const hours = Number(process.env.REFRESH_HOURS) > 0 ? Number(process.env.REFRESH_HOURS) : 3;
 const siteName = process.env.SITE_NAME || 'Third Hour';
@@ -27,6 +27,12 @@ const server = http.createServer(async (req, res) => {
     if (path === '/api/status') return send(200, 'application/json', JSON.stringify({ updatedAt: news.state.updatedAt, sources: news.state.status }));
     if (path === '/manifest.webmanifest') return send(200, 'application/manifest+json', renderManifest(siteName), 'public, max-age=300');
     if (Object.hasOwn(ASSETS, path)) return send(200, ASSETS[path], await readFile(new URL(`../public${path}`, import.meta.url)), path.endsWith('.woff2') ? 'public, max-age=604800' : 'public, max-age=300');
+    const id = path.match(/^\/read\/([\da-f]{16})$/)?.[1];
+    if (id) {
+      if (!news.find(id)) await news.refreshIfDue();
+      const story = news.find(id);
+      return send(story ? 200 : 404, 'text/html; charset=utf-8', renderStory(story, siteName));
+    }
     if (path !== '/') return send(404, 'text/plain', 'Not found');
     // After the server sleeps or restarts, wait for fresh stories rather than showing old ones.
     await news.refreshIfDue();
